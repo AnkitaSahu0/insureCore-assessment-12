@@ -1,10 +1,8 @@
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 import { closeDb, execRawSql } from "./client.js";
 import { logger } from "../lib/logger.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoMigrationsDir = path.resolve(__dirname, "../../../../database/migrations");
 const localSchemaFile = path.resolve(__dirname, "./001_init.sql");
 

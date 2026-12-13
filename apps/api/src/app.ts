@@ -5,7 +5,6 @@ import fs from "fs";
 import helmet from "helmet";
 import path from "path";
 import swaggerUi from "swagger-ui-express";
-import { fileURLToPath } from "url";
 import YAML from "yaml";
 import { env } from "./config/env.js";
 import { checkDbHealth } from "./db/client.js";
@@ -22,8 +21,6 @@ import { policiesRouter } from "./routes/policies.js";
 import { productsRouter } from "./routes/products.js";
 import { quotesRouter } from "./routes/quotes.js";
 import { webhooksRouter } from "./routes/webhooks.js";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function createApp() {
   const app = express();
