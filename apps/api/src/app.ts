@@ -8,6 +8,7 @@ import swaggerUi from "swagger-ui-express";
 import YAML from "yaml";
 import { env } from "./config/env.js";
 import { checkDbHealth } from "./db/client.js";
+import { seedDatabase } from "./db/seed.js";
 import { metrics } from "./lib/metrics.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
@@ -71,4 +72,25 @@ export function createApp() {
   app.use(errorHandler);
 
   return app;
+}
+
+let vercelApp: express.Express | null = null;
+let vercelSeedPromise: Promise<void> | null = null;
+
+async function ensureVercelReady() {
+  if (!vercelSeedPromise) {
+    vercelSeedPromise = seedDatabase().catch((err) => {
+      vercelSeedPromise = null;
+      throw err;
+    });
+  }
+  return vercelSeedPromise;
+}
+
+export default async function handler(req: express.Request, res: express.Response) {
+  await ensureVercelReady();
+  if (!vercelApp) {
+    vercelApp = createApp();
+  }
+  return vercelApp(req, res);
 }
