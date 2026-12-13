@@ -1,0 +1,188 @@
+openapi: 3.1.0
+info:
+  title: InsureCore Platform API
+  version: 1.0.0
+  description: >
+    Digital Insurance Policy, Underwriting & Claims Management REST API.
+    Supports quote rating, policy issuance, endorsements, renewals, FNOL claims,
+    evidence vault, assessments, appeals, idempotent settlements, and signed webhooks.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Development API
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string }
+paths:
+  /auth/register:
+    post:
+      summary: Register a new Policyholder account
+      responses:
+        "201": { description: Registered with JWT access & refresh tokens }
+        "409": { description: Email already exists }
+  /auth/login:
+    post:
+      summary: Authenticate user and issue JWT pair
+      responses:
+        "200": { description: Authenticated user and token pair }
+        "401": { description: Invalid credentials }
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token with reuse detection
+      responses:
+        "200": { description: Rotated token pair }
+        "401": { description: Invalid, expired, or reused token }
+  /products:
+    get:
+      summary: List active insurance products and current coverage rules
+      responses:
+        "200": { description: Product catalog }
+  /quotes/preview:
+    post:
+      summary: Calculate instant Decimal quote via FastAPI pricing engine
+      responses:
+        "200": { description: Calculated premium & breakdown }
+  /quotes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List quotes scoped by user role
+      responses:
+        "200": { description: Paginated quotes }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Persist a rated quote
+      responses:
+        "201": { description: Quote created }
+  /quotes/{id}/review:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Underwriter approves or declines a quote
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Quote decision recorded }
+  /quotes/{id}/bind:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Bind approved quote into an active policy
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Policy issued }
+  /policies:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List policies with record-level filtering
+      responses:
+        "200": { description: Paginated policies }
+  /policies/{id}/endorsements:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Request a mid-term policy endorsement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Endorsement created }
+  /policies/{id}/renewals:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Generate re-rated renewal offer
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Renewal offer generated }
+  /claims:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List claims scoped by role
+      responses:
+        "200": { description: Paginated claims }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Submit FNOL claim with idempotency, duplicate fingerprint & eligibility checks
+      responses:
+        "201": { description: Claim submitted }
+        "409": { description: Duplicate claim detected }
+        "422": { description: Claim ineligible against policy window or exclusions }
+  /claims/{id}/completeness:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Record evidence completeness verification
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Completeness recorded }
+  /claims/{id}/assess:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Claims officer approves or rejects claim with optimistic version lock
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Assessment recorded }
+        "409": { description: Claim already decided or concurrent modification }
+  /claims/{id}/appeals:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Submit formal appeal on a rejected claim
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Appeal filed }
+  /claims/{id}/settle:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Finance officer executes single-payout locked settlement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Settlement disbursed }
+        "409": { description: Claim already settled }
+  /documents:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Upload claim or policy evidence file
+      responses:
+        "201": { description: Document stored and scan queued }
+  /webhooks/payment-sandbox:
+    post:
+      summary: Receive HMAC-SHA256 signed payment sandbox webhook
+      responses:
+        "202": { description: Event accepted or deduplicated }
+        "401": { description: Invalid HMAC signature }

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Builds & caches
+.next/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# Local runtime & embedded DB data
+.env
+.env.local
+.env.*.local
+data/
+uploads/
+logs/
+*.log
+*.sqlite
+*.tsbuildinfo
+next-env.d.ts
+
+# OS
+.DS_Store
+Thumbs.db

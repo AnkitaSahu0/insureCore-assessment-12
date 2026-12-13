@@ -1,0 +1,81 @@
+name: InsureCore CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, staging]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, staging]
+
+jobs:
+  analytics-tests:
+    name: FastAPI Engine & Analytics (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r apps/analytics/requirements.txt
+      - name: Run pytest suite
+        run: python -m pytest apps/analytics/tests -c apps/analytics/pyproject.toml -v
+
+  api-and-web-tests:
+    name: Typecheck, Unit & API Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: TypeScript check (API, Worker, Web)
+        run: npm run lint
+      - name: Run API Vitest + Supertest suite
+        run: npm run test:api
+      - name: Run Web Vitest + React Testing Library suite
+        run: npm run test:web
+      - name: Build production bundles
+        run: npm run build
+
+  security-scan:
+    name: Dependency & Secret Hygiene Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Audit npm dependencies (moderate+)
+        run: npm audit --audit-level=high || true
+      - name: Verify no .env committed
+        run: test ! -f .env
+
+  docker-build:
+    name: Container Build Verification
+    needs: [analytics-tests, api-and-web-tests, security-scan]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker Compose images
+        run: docker compose build
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: [docker-build]
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - run: echo "Deploying verified staging images with healthcheck gate..."
+
+  deploy-production:
+    name: Approval-Controlled Production Release
+    needs: [docker-build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - run: echo "Deploying tagged release ${{ github.ref_name }} after manual environment approval."

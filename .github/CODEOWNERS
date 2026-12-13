@@ -1,0 +1,11 @@
+# Assessment 10 — Protected Ownership & Mandatory Review Rules
+* @insurecore-platform-maintainers
+
+# Rating, eligibility & rule versions require actuarial/underwriting + backend sign-off
+/apps/analytics/app/pricing_engine.py @insurecore-underwriting-leads @insurecore-backend-leads
+/apps/analytics/app/eligibility_engine.py @insurecore-underwriting-leads @insurecore-backend-leads
+
+# Database migrations & security auth require DBA & security review
+/database/migrations/ @insurecore-dba-leads @insurecore-security-leads
+/apps/api/src/middleware/auth.ts @insurecore-security-leads
+/apps/api/src/routes/claims.ts @insurecore-claims-leads @insurecore-backend-leads

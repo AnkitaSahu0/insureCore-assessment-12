@@ -1,0 +1,79 @@
+{
+  "info": {
+    "name": "InsureCore Platform API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Assessment 13 — Complete API collection for Quotes, Policies, Endorsements, Renewals, Claims, Assessments, Appeals, Settlements, Documents & Webhooks."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth — Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"elena.rostova@insurecore.test\",\n  \"password\": \"Policy#2026!Elena\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Products — List Catalog",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products" }
+    },
+    {
+      "name": "Quotes — Preview Premium",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/quotes/preview",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"22222222-2222-4222-8222-222222222201\",\n  \"coverageAmount\": 100000,\n  \"deductibleAmount\": 1000,\n  \"ruleVersion\": \"2026.1.0\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Policies — List Policies",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/policies"
+      }
+    },
+    {
+      "name": "Claims — Submit FNOL",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/claims",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"policyId\": \"44444444-4444-4444-8444-444444444401\",\n  \"incidentDate\": \"2026-07-15\",\n  \"incidentType\": \"Fender Collision\",\n  \"incidentLocation\": \"Austin, TX\",\n  \"description\": \"Minor intersection impact damaging front fender.\",\n  \"claimedAmount\": 3100,\n  \"idempotencyKey\": \"postman-fnol-001\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Claims — Settle Approved Claim",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/claims/55555555-5555-4555-8555-555555555502/settle",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idempotencyKey\": \"postman-settle-001\",\n  \"paymentMethod\": \"ACH_SANDBOX\"\n}"
+        }
+      }
+    }
+  ]
+}
